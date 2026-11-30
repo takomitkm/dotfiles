@@ -1,0 +1,56 @@
+##############################################
+# FDTD throughput benchmark (mirrors fdtdx
+# directional-coupler benchmark scale):
+# 42x7x4 um domain, ~10 cells/lambda in Si,
+# 970 fs sim time, nondispersive n=3.4641
+# (eps=12) in n=1.4444 background, like the
+# fdtdx run. Timing comes from the batch log.
+##############################################
+newproject;
+
+add('FDTD');
+set('name','sim');
+set('x min',-21e-6); set('x max',21e-6);
+set('y min',-3.5e-6); set('y max',3.5e-6);
+set('z min',-2e-6);  set('z max',2e-6);
+set('simulation time',970e-15);
+set('auto shutoff min',0);
+set('mesh accuracy',2);
+set('background material','<Object defined dielectric>');
+set('index',1.4444);
+
+addrect;
+set('name','si');
+set('material','<Object defined dielectric>');
+set('index',3.4641);
+set('x',0); set('x span',31e-6);
+set('y',0); set('y span',1.5e-6);
+set('z',0); set('z span',220e-9);
+
+addmode;
+set('name','src');
+set('x',-15e-6);
+set('y span',2e-6); set('z span',2e-6);
+set('direction','Forward');
+set('wavelength start',1550e-9);
+set('wavelength stop',1550e-9);
+set('mode selection','Fundamental TE');
+
+addpower;
+set('name','mon_in');
+set('monitor type','2D X-normal');
+set('x',-14.9e-6);
+set('y span',2e-6); set('z span',2e-6);
+set('wavelength start',1550e-9);
+set('wavelength stop',1550e-9);
+
+addpower;
+set('name','mon_out');
+set('monitor type','2D X-normal');
+set('x',15e-6);
+set('y span',2e-6); set('z span',2e-6);
+set('wavelength start',1550e-9);
+set('wavelength stop',1550e-9);
+
+run;
+?'benchmark: project built and run.';

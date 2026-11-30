@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "measured_at": "2026-11-10",
+  "note": "设备标识符（device_id）是唯一判据；check-school-load.sh 每次比对当前设备指纹，不匹配即退出码 3，提示跑 benchmark-refresh.sh 重测。数字来源见各条目 source。",
+  "local": {
+    "device_id": "gpu=NVIDIA GeForce RTX 4060 Laptop GPU|cpu=AMD Ryzen 7 8845HS w/ Radeon 780M Graphics|cores=16|driver=621.01",
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "cpu": "AMD Ryzen 7 8845HS w/ Radeon 780M Graphics",
+    "cores": 16,
+    "driver": "621.01",
+    "mcups": 762,
+    "mcups_span": [
+      761.1,
+      762.4
+    ],
+    "precision": "float32",
+    "grid": "948x145x65",
+    "source": "scripts/fdtdx_coupler_bench.py, 2026-11-10 两次独立运行 135.91s/135.70s"
+  },
+  "school": {
+    "device_id": "cpu=|cores=24|mem_gb=125|gpu=none|lum=8.31.3633",
+    "cpu": "unknown",
+    "cores": 24,
+    "mem_gb": 125,
+    "gpu": "none",
+    "lum_version": "8.31.3633",
+    "mcups_per_core": 51,
+    "mcups": 1220,
+    "precision": "double",
+    "grid_override": "81x88x106",
+    "source": "scripts/lumapi_bench.py, 2026-11-10 mesh override 44.5nm, 50.8 M/s/process x 24"
+  },
+  "derived": {
+    "breakeven_free_cores": 15,
+    "local_mcups_reference": 762,
+    "school_mcups_per_core": 51,
+    "school_cores": 24
+  }
+}
