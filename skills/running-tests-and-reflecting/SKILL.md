@@ -319,6 +319,8 @@ GHA 机制 ↔ 分层速查：matrix = L5 配置矩阵；`schedule`（cron）= �
 | 关键数字速查 | veryquick ≈ 30.47 万用例几分钟；TH3 全覆盖 < 5 分钟；soak 2.485 亿；变异 20,000+ 分支 × 2 变体；checklist ≈ 200 项 | references/run-strategy.md |
 | GHA 全量 CI 落地 | 现状映射（L0=quick+win-quick、L2=全矩阵、L4=regression_seeds 台账；原三升级已落地，余下=本地 L1 / cron 层 / 防停机） | 本文件「落地对照」节 |
 | CI 分层与防空跑 | PR/Extended/Nightly 三档 + 七条纪律（静默跳过必须报错） | `references/ci-hygiene.md` |
+| 发布卫生与派生产物门禁 | 交付面变更⟹版本变更（无版本化交付的项目不适用）；失败分级/派生分支/消费者加载冒烟/一次性环境/告知通道/定时快照 | `references/release-and-ship-ci.md`（magpie plugins CI 提炼） |
+| 长矩阵与事件链 | 单 job 逼近 cap→按成本分片；并行缓存 key 隔离；cap 超时且无失败＝执行形状问题；Windows 编译跑逻辑子集+原生子集；跨仓触发等 rate limit 重试；feed 三重校验保持旧值；事件链取消策略按业务语义 | `references/ci-scaling-and-event-chains.md`（magpie 主仓 CI 提炼） |
 | 数值/仿真域 | 容差判定 + 误差归因 + 粗档筛/收敛档下结论 | 本文件「数值域分支」；references/numerical-domain-run.md |
 | 战役级 | 准备段八卡 + 八态状态机 + 截断申报 + 支持矩阵收尾 | 本文件「战役级分支」；references/campaign-discipline-run.md |
 | 外部锚点 | flaky 的证据边界 / delta debugging 与 git bisect / fuzzing 崩溃件留存 / 变异幸存者判读 / 哪些是"我们自己的口径" | `references/external-anchors.md` |
