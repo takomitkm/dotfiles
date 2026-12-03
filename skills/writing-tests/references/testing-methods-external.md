@@ -176,7 +176,9 @@ Google 侧（2026-12-03 经本机 7897 代理抓到全文，细节比最初判�
 - **一致性率门槛**：低于门槛的测试移到 reliability suite，"for sake of coverage and issue discovery, but do not use them to gate submission into the main code branch"
 - **rerun 只用于已标记 flaky 或用户明确要求**；*"We do not currently keep accurate count of the number of times that flaky tests are really masking bugs in the code."*
 
-**证据边界（仍有 Unknown）**：Google 给了"连挂 3 次"这个**报失败门槛**，但没有给出"必须先能复现才算 flaky"的**认定门槛**、隔离区时长与归属、consistency rate 的具体数字、flake rate 数字。两者不要混为一谈。
+**证据边界（仍有 Unknown，2026-12-03 经 7897 代理复核）**：Google 给了"连挂 3 次"这个**报失败门槛**，但没有给出"必须先能复现才算 flaky"的**认定门槛**、隔离区时长与归属、consistency rate 的具体数字、flake rate 数字。两者不要混为一谈。Google 自承没有准确统计。
+
+**认定 flaky 不是没有外部依据**：Wikipedia 该条目列出 DeFlaker（ICSE 2018）、Habchi & Papadakis 2022（retries 的实证研究）、Eck/Palomba/De Lucia 2020（systematic literature review）；工程侧具体工具如 Dropbox `pytest-flakefinder`（https://github.com/dropbox/pytest-flakefinder）默认把每个测试跑 50 次："This will run every test the default, 50, times. Every test is run independently…"，可用 `--flake-runs` 改次数、`--flake-max-minutes` 设超时。这是工具默认值，不是行业标准门槛。
 
 → 对应 `running-tests-and-reflecting` 阶段①/④：flaky 判定与隔离的**外部出处只有方向没有细则**——所以那条规则在我们 skill 里是自定的，写清"这是我们的口径"而非"行业标准"。
 

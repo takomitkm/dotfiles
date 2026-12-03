@@ -139,7 +139,17 @@ Google 的处置是一套**成文机制**，不只是"重试"：
 
 ## 9. 找过但没有出处的（Unknown，2026-12-03 经 7897 代理复核）
 
-- "flaky 必须先能复现才算 flaky"的确认门槛——Google 给的是"标记 flaky 后连挂 3 次才报失败"（是**报失败的门槛**，不是**认定 flaky 的门槛**），两者不要混为一谈
-- flaky 隔离区的时长/退出条件/归属；consistency rate 的具体阈值——Google 说有门槛但没公布数字
-- flake rate 的公开数字（Google 自承"we do not currently keep accurate count…"）
-- golden master / approval testing 的 Wikipedia 条目确实不存在（API 搜索零相关结果）；"回归参考首跑须人工审"这条仍以 Lumerical/Ansys 官方 QA 方法论为出处，写在本 skill 数值域分支。
+### 仍拿不到的（证据边界，不要编数字）
+
+- **Google 的 consistency rate 具体阈值 / flake rate 数字**：Google 博客明说"有一个门槛、低于就移出主干门禁"，但没给数字；数字疑似只在 John Micco 的 GTAC 2016 演讲（https://youtu.be/CrzpkF1-VsA）里。本次尝试 YouTube 字幕 API（空）与 yt-dlp（要求登录验证）都没拿到——标 Unknown，不是"不存在"。Google 自承 "we do not currently keep accurate count of the number of times that flaky tests are really masking bugs in the code."
+- **隔离区的时长 / 退出条件 / 归属人**：Google 只说会自动隔离 + 提 bug，没有公布时长与责任规则。本 skill 的做法（自己判、自己记）仍是我们自己的口径。
+- **"必须先能复现才算 flaky"的门槛**：Google 给的是"标记 flaky 后连挂 3 次才**报失败**"（报失败门槛），不是"怎样才算 flaky"（认定门槛），两者不要混为一谈。
+- **golden master / approval testing** 的 Wikipedia 条目确实不存在（API 搜索零相关结果）；"回归参考首跑须人工审"这条仍以 Lumerical/Ansys 官方 QA 方法论为出处，写在本 skill 数值域分支。
+
+### 这轮查到的（从 Unknown 挪到 Confirmed）
+
+- **认定 flaky 的检测手段有现成工具和学术定义**：Wikipedia "Flaky test" 给出 rerunning 用于确认失败，并列出 DeFlaker（ICSE 2018, "DeFlaker: Automatically detecting flaky tests"）、Habchi & Papadakis 2022 "On the use of retries for flaky tests"、Eck/Palomba/De Lucia 2020 systematic literature review 等——**学术界把 flaky 检测当作独立课题**，不是只有工程口径。
+- **重复次数有公开默认值**：Dropbox `pytest-flakefinder`（https://github.com/dropbox/pytest-flakefinder）README：
+  > "This will run every test the default, 50, times. Every test is run independently and you can even use xdist to send tests to multiple processes."
+  可用 `--flake-runs=runs` 改次数、`--flake-max-minutes=minutes` 设超时。这是**具体工具的具体默认值**，不是行业统一门槛——引用时说清是谁的默认值。
+- **Google 的真实机制比"重试"完整**（见 §1）：标记 + 连挂 3 次报失败、自动隔离 + 提 bug、一致性率移出门禁但留在 reliability suite、rerun 受限使用。要把"Google 没给数字"与"Google 没给机制"分开——前者成立，后者已被推翻。
