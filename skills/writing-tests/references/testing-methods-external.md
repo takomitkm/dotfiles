@@ -49,11 +49,17 @@
 
 ## 3. Property-based testing：生成输入 + 收缩反例（Confirmed）
 
-**来源**：Wikipedia "Property-based testing"（该页标题为 "Property-based testing"；若 404，见 "QuickCheck" 条目）
+**来源**：Wikipedia "QuickCheck"（https://en.wikipedia.org/wiki/QuickCheck；"Property-based testing" 条目不存在，2026-12-03 经本机 7897 代理复核）。摘要原话：
 
-要点：与 example-based（给定输入、给定期望）相对——**生成器（generator / arbitrary）产出大量输入，性质（property）而非具体期望被断言**；发现反例后**收缩（shrink）**到最小反例。这是"参数化"的下一级：从"枚举配置矩阵"变成"按性质随机生成"。
+> "QuickCheck ... designed to assist in software testing by generating test cases for test suites – an approach known as property testing."
 
-→ 对应本 skill：阶段 5「参数化与补全」目前只到"用例 × 参数矩阵"与"生成式用例"（固定种子 PRNG + 模板），可补一句性质与收缩的外部出处。
+正文原话（property + shrink 一段）：
+
+> "In QuickCheck, assertions are written about logical properties that a function should fulfill. Then QuickCheck attempts to generate a test case that falsifies such assertions. Once such a test case is found, QuickCheck tries to reduce it to a minimal failing subset by removing or simplifying input data that are unneeded to make the test fail."
+
+要点：与 example-based（给定输入、给定期望）相对——**生成器（generator / arbitrary）产出大量输入，性质（property）而非具体期望被断言**；发现反例后**收缩（shrink）**到最小失败子集。这是"参数化"的下一级：从"枚举配置矩阵"变成"按性质随机生成"。
+
+→ 对应本 skill：阶段 5「参数化与补全」的"生成式用例"已补一句性质与收缩的外部出处。
 
 ---
 
@@ -163,9 +169,14 @@ TH3 的做法值得直接抄：**测试主体只用公开接口**，平台差异
 
 建议处置：更好的测试隔离、限制时间与随机性、桩掉外部服务，以及 **test retries、quarantine mechanisms、better test design**。
 
-Google 侧（该文可取到的部分）：flaky 遍布整个语料（偏 UI）；**rerun 机制只用于已标记 flaky 的测试或用户明确要求重跑的情况**；*"We do not currently keep accurate count of the number of times that flaky tests are really masking bugs in the code."*（即 flaky 常常掩盖真实缺陷，统计不精确）。
+Google 侧（2026-12-03 经本机 7897 代理抓到全文，细节比最初判断多）：
 
-**证据边界（Unknown）**：两处来源都**没有**给出"必须先能复现才算 flaky"的门槛、"隔离区要多久、谁负责"的成文规则，也没有 flake rate 数字。Google 明确承认当时没有准确统计（"flaky 是在掩盖真 bug"）。
+- 标记 flaky 后**连挂 3 次才报失败**——"causing it to report a failure only if it fails 3 times in a row"；代价是 15 分钟的测试要 45 分钟才暴露破坏，作者自称 "hardly a perfect solution"
+- **自动隔离 + 提 bug**："it automatically quarantines the test. Quarantining removes the test from the critical path and files a bug for developers"——但 "could easily mask a real race condition or some other bug"
+- **一致性率门槛**：低于门槛的测试移到 reliability suite，"for sake of coverage and issue discovery, but do not use them to gate submission into the main code branch"
+- **rerun 只用于已标记 flaky 或用户明确要求**；*"We do not currently keep accurate count of the number of times that flaky tests are really masking bugs in the code."*
+
+**证据边界（仍有 Unknown）**：Google 给了"连挂 3 次"这个**报失败门槛**，但没有给出"必须先能复现才算 flaky"的**认定门槛**、隔离区时长与归属、consistency rate 的具体数字、flake rate 数字。两者不要混为一谈。
 
 → 对应 `running-tests-and-reflecting` 阶段①/④：flaky 判定与隔离的**外部出处只有方向没有细则**——所以那条规则在我们 skill 里是自定的，写清"这是我们的口径"而非"行业标准"。
 

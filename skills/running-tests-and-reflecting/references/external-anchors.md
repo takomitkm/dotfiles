@@ -7,28 +7,33 @@
 
 ---
 
-## 1. Flaky 测试：定义、确认手段、处置（Confirmed；细则 Unknown）
+## 1. Flaky 测试：定义、确认手段、处置（Confirmed；细节边界 Unknown）
 
-**来源**：Wikipedia "Flaky test"（https://en.wikipedia.org/wiki/Flaky_test）；Google Testing Blog "Flaky Tests at Google and How We Mitigate Them"（https://testing.googleblog.com/2016/05/flaky-tests-at-google-and-how-we.html）
+**来源**：Wikipedia "Flaky test"（https://en.wikipedia.org/wiki/Flaky_test）；Google Testing Blog "Flaky Tests at Google and How We Mitigate Them"（https://testing.googleblog.com/2016/05/flaky-tests-at-google-and-how-we.html，2026-12-03 经本机 7897 代理抓到全文原话）。
 
 定义：
 
 > "may pass or fail inconsistently without any changes in the underlying code"
 
-处置手段（Wikipedia 列）：更好的测试隔离、限制时间与随机性、桩掉外部服务，以及 "test retries, quarantine mechanisms, or better test design practices"。
+Google 的处置是一套**成文机制**，不只是"重试"：
 
-Google 侧可取到的部分：flaky 遍布语料（偏 UI）；**rerun 机制只用于已标记 flaky 的测试或用户明确要求重跑**；且他们自承：
+- presubmit 三种办法：只重跑失败用例 / 失败自动重跑 / **标记 flaky 后连挂 3 次才报失败**：
+  > "We even have a way to denote a test as flaky - causing it to report a failure only if it fails 3 times in a row."
+  > "This reduces false positives, but encourages developers to ignore flakiness in their own tests… which is hardly a perfect solution."
+  这条明确的**代价**：15 分钟的集成测试被标记 flaky 后，破坏要等到 3 次执行（45 分钟）才暴露。
+- **自动隔离 + 提 bug**：
+  > "A tool that monitors the flakiness of tests and if the flakiness is too high, it automatically quarantines the test. Quarantining removes the test from the critical path and files a bug for developers to reduce the flakiness."
+  > "This prevents it from becoming a problem for developers, but could easily mask a real race condition or some other bug in the code being tested."
+- **一致性率门槛 + 不参与主干门禁**：多次执行算 consistency rate，低于门槛的测试被推到 reliability suite，**保留覆盖与问题发现，但不 gate 提交**：
+  > "We keep them in the reliability suite for sake of coverage and issue discovery, but do not use them to gate submission into the main code branch."
+- **rerun 只用于已标记 flaky 的测试或用户明确要求**（该文评论中作者原话）：
+  > "Our rerun mechanism is only used for tests that are marked as flaky or when users specifically request it."
+- 统计口径的诚实：
+  > "We do not currently keep accurate count of the number of times that flaky tests are really masking bugs in the code."
 
-> "We do not currently keep accurate count of the number of times that flaky tests are really masking bugs in the code."
+**证据边界（仍有 Unknown）**：Google 给了**连挂 3 次**这个门槛和隔离/降级的机制，但**没有**公布 consistency rate 的具体阈值、隔离区的时长与归属人、flake rate 的数字。所以本 skill"换环境或补环境后是否消失"的判法仍是我们自己的口径，不是 Google 的做法。
 
-**证据边界（Unknown）**：两处来源都**没有**给出——
-- "必须先能复现才算 flaky"这样的确认门槛
-- 隔离区的时长、退出条件、归属人
-- flake rate 的数字
-
-所以本 skill 阶段④第 1 步"换环境或补环境后是否消失"、以及"环境性失败单独记账"是**我们的口径**，不是行业成文规则；引用时不要写成"标准要求"。
-
-**可用的一条硬事实**：flaky 常常**掩盖真实缺陷**（Google 自己说统计不准）。→ 所以重跑通过不等于没问题，隔离区里的测试必须有人负责到底。
+**可用硬事实**：flaky 常常**掩盖真实缺陷**，且隔离本身也会掩盖 race condition（Google 自己写明）→ 重跑通过不等于没问题；隔离区里的测试必须有人负责到底，且"不 gate 主干"不等于"不管"。
 
 ---
 
@@ -132,10 +137,9 @@ Google 侧可取到的部分：flaky 遍布语料（偏 UI）；**rerun 机制�
 
 ---
 
-## 9. 找过但没有出处的（Unknown）
+## 9. 找过但没有出处的（Unknown，2026-12-03 经 7897 代理复核）
 
-- "flaky 必须先能复现才算 flaky"的确认门槛——两处来源都无此规则
-- flaky 隔离区的时长/退出条件/归属
-- flake rate 的公开数字（Google 自承统计不准）
-- property-based testing 的收缩（shrink）算法细节：Wikipedia "Property-based testing" 页面在本次抓取时 404，改抓 "QuickCheck" 条目可补
-- golden master / approval testing 的专门页面本次 404（"Golden master testing"）；不过"回归参考首跑须人工审"这一条在本 skill 数值域分支已写明，出处是 Lumerical/Ansys 官方 QA 方法论
+- "flaky 必须先能复现才算 flaky"的确认门槛——Google 给的是"标记 flaky 后连挂 3 次才报失败"（是**报失败的门槛**，不是**认定 flaky 的门槛**），两者不要混为一谈
+- flaky 隔离区的时长/退出条件/归属；consistency rate 的具体阈值——Google 说有门槛但没公布数字
+- flake rate 的公开数字（Google 自承"we do not currently keep accurate count…"）
+- golden master / approval testing 的 Wikipedia 条目确实不存在（API 搜索零相关结果）；"回归参考首跑须人工审"这条仍以 Lumerical/Ansys 官方 QA 方法论为出处，写在本 skill 数值域分支。
