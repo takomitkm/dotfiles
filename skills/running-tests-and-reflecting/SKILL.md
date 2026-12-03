@@ -165,13 +165,18 @@ OOM、I/O 错误、掉电、崩溃没法一次测完，靠"循环 + 参数化"�
 
 - **注入对拍**：故障注入测试先在"确定失败注入点"上对拍——**注入关→过，注入开→红**，闭环后才声称测试自身有效
 - **revert-fix**：声称修复完成前，把修复撤掉，测试必须红一次（恢复修复 → 绿）。这是 `verification-before-completion`"新鲜证据"纪律的直接应用——引用该 skill，不重抄
+- **红的性质**：撤修复要得到**断言红**（`--- FAIL: TestX`），不是编译红（`build failed`/`undefined`）。禁用行为、保留符号（条件恒假/返回值换掉），别删符号——删符号只能证明"代码没了"（source: magpie WM_ACTIVATE mend 复盘，2026-12-04；写法细则见 writing-tests Iron Law）
+- **测试缓存会制造假绿/假红**（source: magpie WM_ACTIVATE mend 复盘，2026-12-04）：恢复文件后 `RESTORED` 轮仍红、`go clean -testcache` 后连绿三次——缓存按内容/时间命中，恢复的字节或 mtime 差一点就可能复用旧结果。纪律：**红绿对拍每轮 `-count=1`；恢复后出现可疑红/绿，先清 test cache 再定性**（Go `go clean -testcache`；pytest `-p no:cacheprovider`；对应 harness 同理），别直接归因代码。
+- **对拍脚本改写被 git 跟踪的源文件时保行尾**（source: magpie WM_ACTIVATE mend 复盘，2026-12-04）：Windows 上 Python `write_text` 把 LF 写成 CRLF（仓库 `.gitattributes` 要求 `eol=lf`），`git diff --numstat` 显示 0/0（内容等价）但工作树脏了、gofmt/CI 判据会漂。纪律：用 `read_bytes/write_bytes` 或 `newline=''`；脚本结束 `git checkout --` 兜底恢复生产文件；提交前核对 CRLF 计数（`b.count(b'\r\n')` 应为 0）。
 - **对拍前提（不确定性封死）**：排序归一（顺序不定用 rowsort/valuesort 类处理）；非确定函数黑名单（被引用即自动关对拍）；粘性 PRAGMA 处理；被测库内部 PRNG 用固定 seed 控制；并列时取值不确定的断言只做存在性/集合比较
 - **已知假阳性豁免**：benign 故障单独计数；"只为加速不改输出"的分支用注释豁免；依赖"优化省了计算量"的计数类断言在关优化时预期失败
 
 **Checklist（阶段⑤）**
-- [ ] 新回归测试在未修复代码上跑过一次且失败（红）
+- [ ] 新回归测试在未修复代码上跑过一次且失败（红），且红是**断言红**不是编译红
 - [ ] 注入类测试在注入关下全绿
 - [ ] 对拍前封死了不确定性（seed/排序/非确定函数/粘性 PRAGMA）
+- [ ] 红绿对拍每轮 `-count=1`；恢复后可疑红/绿已清 test cache 复核
+- [ ] 对拍脚本改写过被跟踪文件时：行尾未漂（LF 仓库 CRLF 计数为 0），生产文件已 `git checkout --` 还原
 - [ ] revert-fix 证据留档（命令 + 输出）
 - [ ] 部署前确认防御宏处于直通形态（`sqlite3_test_control(SQLITE_TESTCTRL_ALWAYS,...)` 类运行时校验）
 
@@ -240,6 +245,8 @@ OOM、I/O 错误、掉电、崩溃没法一次测完，靠"循环 + 参数化"�
 
 GHA 机制 ↔ 分层速查：matrix = L5 配置矩阵；`schedule`（cron）= 夜间层；`workflow_dispatch` = 手动触发慢层；path 过滤 = L0 瘦身（已用）；`concurrency` + cancel-in-progress = 省额度；required check = 提交闸门；artifact = 失败现场（已用）；re-run = 重试，重试前先按阶段④定性，别拿重试当修复。
 
+**新 workflow 必须先登记在默认分支**（source: takomitkm/magpie fork 实战，2026-12-04）：GitHub 只从**默认分支**登记 workflow——把 `gui-mend-test.yml` 推上特性分支后 push 不触发、`workflow_dispatch` 也报 "Actions has been disabled"（实为未登记）。正确顺序：① 文件先提交到默认分支（fork 的 `main`）被登记；② 之后 `workflow_dispatch` 用 `ref=<特性分支>` 跑该分支代码。另两条 fork 专坑：fork 的 Actions **默认禁用**，REST `PUT /actions/permissions {"enabled":true}` 返回成功但 dispatch 仍报 disabled——需在网页 Actions 页点一次 "I understand my workflows, go ahead and enable them"；fork 的 `main` 常是旧快照，往它上面加 workflow 提交前先 `git fetch` 对齐远端，否则 push 非快进。
+
 ### 数值/仿真域分支（与六阶段并行）
 
 适用：跑仿真/数值计算（FDTD/EME/FEEM 类求解器、参数扫描、逆设计迭代）。判定与分账方式和行为测试不同（来源：Lumerical/Ansys 官方 QA 与收敛测试方法论）：
@@ -283,6 +290,8 @@ GHA 机制 ↔ 分层速查：matrix = L5 配置矩阵；`schedule`（cron）= �
 
 
 - 声称"测试通过 / 修复完成"，却没有 revert-fix 红过一次的证据
+- **恢复修复后仍红/仍绿却不先清 test cache 就定性**——缓存假红/假绿会把你带进错误归因（先 `-count=1` + 清 cache 复跑）
+- **对拍脚本改写源文件后不核对行尾/不还原**——内容等价但工作树脏（Windows CRLF vs 仓库 LF），后续 gofmt/CI 判据漂移
 - 把环境性失败算进通过率，或反过来把代码失败归咎环境
 - "覆盖率 100%，所以没 bug"——覆盖 ≠ 断言强度；gcov 轮测的是测试套件不是产品
 - 测试挂了直接跳过/删除测试，而不是写 -exclude 表 + 原因注释
