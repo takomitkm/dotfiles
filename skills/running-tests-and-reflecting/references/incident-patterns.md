@@ -135,3 +135,59 @@ Settings 每画一次发 `GET /api/settings/https`（4623f5419），GUI 测试�
 ## 二十四、telemetry 的披露同步
 
 - telemetry 是**allow-list**（只发已知 id）；改发送内容要**同 commit 重推导披露面**（README 的 Privacy 节、site 文档 en/zh/ja）。**规矩：允许清单 + 披露面一起改，一处忘了就是隐私泄漏。**
+
+## 二十五、新文件的名字先查树：git diff --stat 看删除
+
+8fa91a852 把新测试写进已有同名列文件（`dsh_idle_test.go` 已有一个流超时测试），**整个文件被带走**；ac2340d 丢了三个测试。**规矩：push 前对"新"测试文件跑 `git diff --stat`——只该有 insertions；出现 deletions 说明你在覆盖别人写的（别的会话的）测试。**
+
+## 二十六、读依赖源码的测试要有依赖在盘上
+
+TestTrayMenuOpenFrameIsWails 读 Wails 源码（`go list -m` Dir）——CI 全新模块缓存没解包，main 红 25 分钟。**规矩：测试读依赖源码时，测试内 `go mod download`，或把要查的字节放 testdata。**
+
+## 二十七、数据文件的测试跑"每行可读"，不断言行数副本
+
+85cdb3bb7 给 contributors-aliases.txt 加一行，手跑 aliases() 而没跑全量测试——credits.test 钉死了文件的三行，cli job 此后每次 push 红。**规矩：测 checked-in 数据文件的测试跑"每行解析、无警告、无遗漏"（79d72db40），不断言行数——数据变了测试照常跑，而不是加一行红一次。**
+
+## 二十八、脚本在 GUI 的每种模式里都跑
+
+navpages.js 读 `#nav` 不查模式 → 面板（无 #nav）每次画页抛异常。**规矩：Settings 加载的脚本要在 window/面板/gateway 每种模式跑（`?mode=panel`）；打开页面的失败先读 `pageerror` 栈再当"超时加载"。**
+
+## 二十九、表格行对齐：名字与控制件同行，靠基线不靠猜 padding
+
+所有编辑器网格（`.editor`、对话框体、高级区、Connect）首布局取行基线；无文本控制件（开关、图标框）中间带一条文本线；**以文本字段开头的行按字段顶对齐**（`--field-h`）——WebKit 每次布局重排基线行，聚焦字段重排会把页面滚回自身。`form-align.test.cjs` 量每个编辑器里每个标签与其控制件的间距。**规矩：新控制件类型进 form-align.test.cjs；新编辑器加进它的清单。**
+
+## 三十、守卫测试读代码，不断行维护的清单
+
+old-webkit 检查每个脚本被 index.html 加载，lazy 文件靠**手工豁免清单**——headerpresets/navpages/pasteread 各自加上没进清单，main 红了一周，每个 GUI 记录的引用都挂着它。**规矩：豁免从代码推导**（读 `import("./x.js")` 调用），未 import 的文件照样红；**11-17 的正确版本**：tui_zh_named/library_named 测试直接读别的包的源文件——加标签/加 agent 的改动在**自己的 run** 里红。
+
+## 三十一、无浏览器守卫必须进 CI
+
+nav-timeout.test.cjs 只读测试源码、无需浏览器，**但 CI 从不跑 GUI 文件**——它 main 红了 11 天（#5425），每个新测试复制 5s 默认值，每个 push 的记录引它。**规矩：为某类错误写的守卫测试，放到每次 push 都跑的地方（test.yml 的 Linux job）；issue 上的 patch 在下一个 "seen again" 之前拿走。**
+
+## 三十二、Playwright 的 WebKit ≠ WebKitGTK
+
+布局/动效类改动 WebKit 过但真 Linux 应用（WebKitGTK 关合成）下崩溃（f5dd4d604，用户报冻窗）。**规矩：带动效或新浏览器 API 的 GUI 改动，真实 Linux 应用里也试。**
+
+## 三十三、路径变量沙箱要盖代码读的所有变量
+
+Grok App 的目录从 $XDG_DATA_HOME 读——测试沙箱设了 HOME/XDG_CONFIG/XDG_CACHE **没设 XDG_DATA**，drift 测试 ubuntu CI 红。**规矩：沙箱变量清单对照代码实际读的；测试里强切 OS 分支。**
+
+## 三十四、两条路径比较时两边都解析链接
+
+3bb9575dc 只解析一侧的 rtk 路径与 winget 记录比较——macOS 的 /var 是 /private/var 的链接，红在校里。**规矩：一侧走 EvalSymlinks，另一侧也要（代码里和测试的 want 里）；在临时目录是链接的机器上跑（macOS）。**
+
+## 三十五、路径断言按文件自身编码写字面值
+
+TestPluginImportCarryOnOffRemove 要 filepath.Join 的全反斜杠路径进 raw JSON——import 替换 `${CLAUDE_PLUGIN_ROOT}` 是按字面写的（`C:\...\acme-kit/scripts/lint.sh`），JSON 又翻倍反斜杠，**只在 Windows 红**（CI 不跑 Windows 测试故无信号）。**规矩：路径断言按代码写入用的编码写（JSON 里反斜杠翻倍），不要在单测里 join 后直接比。**
+
+## 三十六、集合旁保留的对象要把兄弟也留着
+
+#2278 把 dirent 清单移出 sync.Pool（"每次收集前集合已空"），**但 64KiB 读缓冲留在旁边**——集合复用、Get 在别的 P 或 -race 的 lost Put 在测试的 64KiB 窗口内造新缓冲，macOS CI 红（#5990）。**规矩：在集合旁保留某物 = 保留这个集合的所有同类物（用两个集合在测试窗口内复现，红 5/5 验证）。**
+
+## 三十七、等 vendor 的发布步骤自带 timeout-minutes
+
+notarytool 的 `--timeout 30m` 只限它等 Apple 的时间——**步骤级挂着 90 分钟**（v0.1.3737），占住 macOS runner，镜像 job 超时、版本没发出去。**规矩：每一步有 timeout-minutes，发布步骤按 vendor 最坏等待设上限。**
+
+## 三十八、复现用 CI 的 Go 版本
+
+#1184 本地 go1.27.1 复现不了——CI 跑 1.26.x，真因是 1.26.8 segfault（Docker `golang:1.26.8` + `GOTOOLCHAIN=local` 匹配 CI 才有）。**规矩：只在 CI 版本上复现的失败，本地用同版本容器复现——不是本地版本。**
