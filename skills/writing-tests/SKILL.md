@@ -96,19 +96,19 @@ description: Use when writing unit tests or regression tests, designing a test s
 4. 指纹断言：状态指纹（count+md5 类摘要，非全量快照）测试前后各取一次；大输出用渲染规范化 + 排序归一 + 哈希，保留"阈值调 0 看明文"的调试退路。
 5. 每轮注入后例行跑结构自检（integrity_check 类，期望值字面量 "ok"）；每组收尾跑资源零值断言（fd/内存/引用计数）——**异常之后也不许泄漏**。
 6. 期望值跟契约走：不确定的输出只断言存在性/集合；配置变体下预期不同要显式写；引擎/版本差异用条件记录 + 等价群组固化。
-7. 有效性自证：变异测试抓 survivor（幸存者 = 补测试或删代码）；双跑对拍（开/关优化、插桩轮 vs 交付配置轮、宏三形态）输出必须一致——差异即 UB 或编译器 bug 信号。
+7. 有效性自证：变异测试抓 survivor（幸存者 = 补测试或删代码，**但先判等价变异体**——改了源码而行为不变的变异体任何测试都杀不掉，处置应是记录豁免而不是硬凑用例）；双跑对拍（开/关优化、插桩轮 vs 交付配置轮、宏三形态）输出必须一致——差异即 UB 或编译器 bug 信号。
 8. 封死非确定性再写蜕变/对拍检查：非确定函数黑名单、粘性开关、超时与资源上限。
 
 ✅ 检查：每类故障有白名单且首项=无故障正确结果；0 故障基线轮是绿的；收尾断言（integrity_check + 资源归零）每轮都跑；关键断言经受过变异或红绿验证；失败输出自带实测值。
 
-> 六类不变量家族总表、oracle 四路线、指纹/蜕变/泄漏/错误行为不变量全解、红绿验证与变异测试、失败定性四分法：见 `references/invariants-catalog.md`。
+> 六类不变量家族总表、oracle 四路线、指纹/蜕变/泄漏/错误行为不变量全解、红绿验证与变异测试、失败定性四分法：见 `references/invariants-catalog.md`。方法学的外部出处（oracle 七策略、metamorphic、property-based 与收缩、delta debugging、等价变异体、SQLite 四套 harness、fuzzing 语料）：见 `references/testing-methods-external.md`。
 
 ### 阶段 5：参数化与补全
 
 **产出物：可长期维护的套件与沉淀闭环**。
 
 1. 用例 × 参数矩阵放大：运行时配置（编码、页/块大小、日志模式、线程模式）× 故障维度（transient/persistent × 故障类型 × 失败点 N）——用例数 ≠ 执行数。
-2. 生成式用例：恒定种子 PRNG + 模板（随机重排/随机列子集/随机 WHERE/随机字符串/随机标识符 5 个子程序）；小值域；每条写操作后跟验证读；种子固定则语料可重新生成、可 diff。
+2. 生成式用例：恒定种子 PRNG + 模板（随机重排/随机列子集/随机 WHERE/随机字符串/随机标识符 5 个子程序）；小值域；每条写操作后跟验证读；种子固定则语料可重新生成、可 diff。**再上一级是 property-based**：断言"性质"（不变量/关系）而不是具体期望，由生成器产输入、发现反例后**收缩（shrink）到最小反例**——它和本阶段的"生成式用例"是一体两面：前者给覆盖面，收缩给可调试性（出处见 references/testing-methods-external.md §3）。
 3. 语料分层：特性定点 / 结构不变性（×CREATE/DROP INDEX 循环）/ 随机覆盖 / 大规模组合。
 4. 回归纪律：**bug 不算修好，直到会展现它的新用例进套件**；bug 复现脚本永久留在测试文件里并注释当年故障机理。
 5. fuzz 产物回灌：interesting 用例（展现前所未见行为的）收进用例库随常规测试重跑；用例库带 id/描述/可检索/可分片。
@@ -257,6 +257,7 @@ description: Use when writing unit tests or regression tests, designing a test s
 | 数值/仿真域 | 误差源清单 + 物理不变量 oracle + Δσ 收敛扫描 | `references/numerical-domain.md` |
 | 战役级 | 结论边界预注册 + 准入红例 + 保真度声明 + 支持等级验收 | `references/campaign-discipline.md` |
 | 对外提交前预审 | 评审者六形状（生命周期/组合/对抗/对应/缺席/副本漂移） | 本文件「评审者视角预审」节 |
+| 方法学的公开出处 | oracle 七策略 / metamorphic / property-based 与收缩 / delta debugging / 等价变异体 / 克隆漂移 / SQLite 四套 harness / fuzzing 语料 | `references/testing-methods-external.md` |
 | 验证构建开关/包消费面 | A/B/C/D 四相消费者工程 + `compile_commands` 泄漏检查 | 本文件「消费者工程实测」节 |
 
 ## 实战对照
