@@ -1,0 +1,37 @@
+# 测试矩阵（模板）—— 场景 × 环境 × 预期
+#
+# 每行一个场景；断言"决策结果 + 命中规则 + 状态"。
+# 三态语义：pass / fail / unknown（数据不足、策略未覆盖）——unknown 不得折叠成 fail。
+
+matrix:
+  - id: cache-hit-basic
+    description: 未过期条目直接命中
+    input:
+      key: k1
+      ttl_seconds: 60
+      now: 2026-01-01T00:00:00Z
+    expect:
+      result: hit
+      rule: cache.fresh
+      state: unchanged
+
+  - id: cache-expired-boundary
+    description: TTL 边界（恰好过期一秒）
+    input:
+      key: k1
+      ttl_seconds: 60
+      now: 2026-01-01T00:01:01Z
+    expect:
+      result: miss
+      rule: cache.expired
+      state: entry-removed
+
+  - id: cache-unknown-clock
+    description: 缺时间上下文 → unknown
+    input:
+      key: k1
+      ttl_seconds: 60
+      now: null
+    expect:
+      result: unknown        # 不是 fail
+      reason: missing-context

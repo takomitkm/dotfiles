@@ -1,0 +1,24 @@
+# 回归用例（模板）—— 由失败输入缩减而来
+#
+# 规则：每个曾修过的 bug 至少一条；用例最小化、带来源注释；进 CI 常跑集。
+
+id: regression-<bug-id>-<short-slug>
+title: <一句话：什么行为以前坏了>
+source:
+  issue: <issue/PR 链接或编号>
+  discovered_by: <fuzzer / 用户报告 / 随机测试>
+  found_at: <YYYY-MM-DD 或版本>
+  root_cause: <一句话机制，不是"代码有 bug">
+minimal_input:
+  # 缩减到最小：只保留触发所需字段
+  <field>: <value>
+expected:
+  result: <预期结果>
+  rule: <预期命中的规则/错误码>
+  state_after: <状态断言>
+reproduce:
+  command: <一行可执行命令>
+  seed: <若有随机>
+  environment: <平台/版本/locale/时区>
+notes: |
+  为什么这个输入触发 bug（保留分析结论，防止后人误删）。

@@ -57,6 +57,16 @@ description: Use when running tests after a code change and deciding which layer
 
 流程闸门：改动就位（merge/更新只落工作目录，未提交 = 闸门起点）→ 跑 L0 → 过了才显式 commit。把"没测就提交"的代价公开化（autosync/推送即公开）。
 
+**三层执行成本（与上面 L0–L6 平行的一张速查表）**：
+
+| 层 | 内容 | 时机 |
+|---|---|---|
+| PR required | 格式/静态、关键单元、关键集成、历史回归语料 | 每次 PR |
+| Extended | 更大量属性/随机测试、并发交错、跨平台矩阵 | 定期或特定变更触发 |
+| Nightly | 长 fuzz、压力、性能回归、环境兼容、大矩阵 | 定时 |
+
+七条纪律（防空跑、固定非确定性、失败可复现、覆盖率不是目标、E2E 不是越多越好、CI 要给诊断）：见 `references/ci-hygiene.md`。
+
 > 你现在的全量 CI（GitHub Actions 每次 push 全矩阵）在这个模型里的位置与升级路径，见文末「落地对照：GitHub Actions 全量 CI」节。
 
 **Checklist（阶段①）**
@@ -308,6 +318,7 @@ GHA 机制 ↔ 分层速查：matrix = L5 配置矩阵；`schedule`（cron）= �
 | 修复之后 | 回归用例进套件 + gotcha/checklist 沉淀 | 阶段⑥；references/reflect-templates.md |
 | 关键数字速查 | veryquick ≈ 30.47 万用例几分钟；TH3 全覆盖 < 5 分钟；soak 2.485 亿；变异 20,000+ 分支 × 2 变体；checklist ≈ 200 项 | references/run-strategy.md |
 | GHA 全量 CI 落地 | 现状映射（L0=quick+win-quick、L2=全矩阵、L4=regression_seeds 台账；原三升级已落地，余下=本地 L1 / cron 层 / 防停机） | 本文件「落地对照」节 |
+| CI 分层与防空跑 | PR/Extended/Nightly 三档 + 七条纪律（静默跳过必须报错） | `references/ci-hygiene.md` |
 | 数值/仿真域 | 容差判定 + 误差归因 + 粗档筛/收敛档下结论 | 本文件「数值域分支」；references/numerical-domain-run.md |
 | 战役级 | 准备段八卡 + 八态状态机 + 截断申报 + 支持矩阵收尾 | 本文件「战役级分支」；references/campaign-discipline-run.md |
 | 外部锚点 | flaky 的证据边界 / delta debugging 与 git bisect / fuzzing 崩溃件留存 / 变异幸存者判读 / 哪些是"我们自己的口径" | `references/external-anchors.md` |

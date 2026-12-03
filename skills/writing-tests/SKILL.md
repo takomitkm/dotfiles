@@ -30,6 +30,47 @@ description: Use when writing unit tests or regression tests, designing a test s
 
 不适用：跑测试与失败后的根因调查（→ `systematic-debugging`）；声称完成前的验证（→ `verification-before-completion`）。
 
+## 测试策略选择器（入口：先识别对象，再挑方法）
+
+**不从"我会哪些测试方法"出发，从"被测对象是什么、会怎么坏"出发。** 同一任务可命中多类；模块按命中**叠加**，不是互斥单选。
+
+### 第一步：识别被测对象（可多选）
+
+| 类别 | 典型对象 | 先看 |
+|---|---|---|
+| 数据与纯逻辑 | 函数、算法、解析器、序列化、转换、编码 | scenario-matrix、property-based |
+| 决策与策略 | 路由、调度、权限、规则、优化器、配置评估 | decision-explanation、scenario-matrix |
+| 状态与时间 | 状态机、缓存、事务、并发、生命周期 | model-based、concurrency-and-state |
+| 组件与边界 | 插件、API、IPC、数据库、外部服务 | contract-and-simulation |
+| 平台与环境 | OS、内核、硬件、网络、驱动、部署 | simulation、system integration |
+| 用户可见行为 | CLI、GUI、浏览器交互、输出与错误提示 | interface contract、E2E（最后手段） |
+
+### 第二步：按特征加载模块
+
+| 项目特征 / 任务信号 | 自动加载 |
+|---|---|
+| 有明确输入输出的普通逻辑 | scenario-matrix、boundary testing |
+| 有规则、策略、条件判断 | scenario-matrix、decision coverage、explanation assertions |
+| 有多个策略或配置组合 | context matrix、configuration diff |
+| 有状态机、计数器、调度轮转 | model-based testing、state transition tests |
+| 有独立参考实现或旧版本 | differential testing |
+| 有复杂解析、验证、转换 | property-based testing、fuzzing、regression corpus |
+| 有插件系统、回调、扩展点 | contract testing、integration testing |
+| 有数据库、锁、并发共享状态 | concurrency testing、schedule permutation、race detection |
+| 依赖 OS、网络、硬件、真实服务 | system integration testing、simulation harness |
+| 有计划生成与执行两个阶段 | planning/execution separation、plan regression |
+| 有缓存、构建图、自动决策 | decision tracing、explanation testing |
+| 有 CLI/API/UI 交互 | interface contract tests、E2E tests |
+| 偶发失败或跨机结果不一致 | determinism、environment control、output normalization |
+
+### 第三步：组合，不是单选
+
+示例（Rust 缓存 + 过期 + 并发淘汰 + CI）：scenario-matrix（命中/未命中/过期/淘汰/边界时间）+ model-based（操作序列状态转换）+ property-based（容量/TTL 不变量）+ concurrency-and-state（交错淘汰）+ golden-and-regression（旧 bug 语料）+ 三档 CI。**不加载**差分（无第二实现）、模拟器（无外部决策系统）——不用的写一句理由。
+
+**三个前置检查**（选模块之前）：① 项目**已有**测试基础设施是什么（不默认引入新框架）；② 现有测试加一条用例能否覆盖；③ 失效模式清单先行（`references/failure-modes.md` 管"测什么"，模块管"怎么测"）。
+
+完整决策表、组合示例与产物要求：`references/strategy-selection.md`；方法模块统一格式（When/Preconditions/Procedure/CI/Limitations/Artifacts/Examples）见 `references/method-*.md`；可直接复制的产物模板在 `templates/`；各方法的出处与局限在 `sources/prior-art.md`。
+
 ## 主流程
 
 ### 阶段 1：失效模式清单（威胁建模）
@@ -257,6 +298,9 @@ description: Use when writing unit tests or regression tests, designing a test s
 | 数值/仿真域 | 误差源清单 + 物理不变量 oracle + Δσ 收敛扫描 | `references/numerical-domain.md` |
 | 战役级 | 结论边界预注册 + 准入红例 + 保真度声明 + 支持等级验收 | `references/campaign-discipline.md` |
 | 对外提交前预审 | 评审者六形状（生命周期/组合/对抗/对应/缺席/副本漂移） | 本文件「评审者视角预审」节 |
+| 不知道该用什么测试方法 | 对象识别 → 特征表 → 组合（加"不用"的显式理由） | 本文件「测试策略选择器」节；`references/strategy-selection.md` |
+| 某方法怎么实施（差分/PBT/矩阵/契约/并发…） | method-*.md（统一七段格式，含出处与局限） | `references/method-*.md`、`sources/prior-art.md` |
+| 要可直接复制的测试产物 | 计划 / 矩阵 / 回归用例 / 失败报告 四份模板 | `templates/` |
 | 方法学的公开出处 | oracle 七策略 / metamorphic / property-based 与收缩 / delta debugging / 等价变异体 / 克隆漂移 / SQLite 四套 harness / fuzzing 语料 | `references/testing-methods-external.md` |
 | 验证构建开关/包消费面 | A/B/C/D 四相消费者工程 + `compile_commands` 泄漏检查 | 本文件「消费者工程实测」节 |
 
