@@ -141,10 +141,17 @@ Google 的处置是一套**成文机制**，不只是"重试"：
 
 ### 仍拿不到的（证据边界，不要编数字）
 
-- **Google 的 consistency rate 具体阈值 / flake rate 数字**：Google 博客明说"有一个门槛、低于就移出主干门禁"，但没给数字；数字疑似只在 John Micco 的 GTAC 2016 演讲（https://youtu.be/CrzpkF1-VsA）里。本次尝试 YouTube 字幕 API（空）与 yt-dlp（要求登录验证）都没拿到——标 Unknown，不是"不存在"。Google 自承 "we do not currently keep accurate count of the number of times that flaky tests are really masking bugs in the code."
-- **隔离区的时长 / 退出条件 / 归属人**：Google 只说会自动隔离 + 提 bug，没有公布时长与责任规则。本 skill 的做法（自己判、自己记）仍是我们自己的口径。
+- **Google 的 consistency rate 具体阈值**：2016 博客只说"低于门槛移出主干门禁"，没给数字。John Micco 的 GTAC 2016 演讲（https://youtu.be/CrzpkF1-VsA，2026-12-03 经 TeleAI 语音转写出全文，本机音频 61.7 分钟）通篇是"用 ML 预测 flaky"的研究（edges / 历史共享度 / minrank），**没有**再讲 quarantine 阈值或 consistency rate 数字。
+- **隔离区的时长 / 退出条件 / 归属人**：Google 只说会自动隔离 + 提 bug，没有公布时长与责任规则。演讲 Q&A 只提到"不可能把所有 flaky 测试删干净"。
 - **"必须先能复现才算 flaky"的门槛**：Google 给的是"标记 flaky 后连挂 3 次才**报失败**"（报失败门槛），不是"怎样才算 flaky"（认定门槛），两者不要混为一谈。
 - **golden master / approval testing** 的 Wikipedia 条目确实不存在（API 搜索零相关结果）；"回归参考首跑须人工审"这条仍以 Lumerical/Ansys 官方 QA 方法论为出处，写在本 skill 数值域分支。
+
+### GTAC 2016 演讲里新拿到的数字（Confirmed，演讲原文）
+
+- **flake rate 1.5%**："we're seeing about a one point five percent of the tests that we start running end up resulting in a flaky failure"；全量口径"one point five to two percent are tests are flakes"，但摊到时间轴上 flaky 贡献的 edges 占 **85%**——"a much better indicator of the impact of flakes than just saying that there are only one point five percent of our tests are flaky"。
+- **重跑成本 2–16%**："we spend somewhere between about two and sixteen percent of our [CI] compute resources on rerunning flaky tests"。
+- **去抖的重跑频率**：Google 的 Tab "reruns test targets ten times a night to deflake"——每晚 10 次，重复跑本身就是去抖手段（与 pytest-flakefinder 的默认 50 次同族，但量级是"每晚"）。
+- **预测信号**（与 flaky 相关的工程启发，非 Google 政策）：测试历史上 pass↔fail 切换次数（edges）越多越 flaky；与其它测试**共享历史**的测试不太可能是 flaky；被改动的代码距测试的 minrank > 10 时基本不会坏；一周内被 15+ 个开发者改过的文件 97% 会引发失败。
 
 ### 这轮查到的（从 Unknown 挪到 Confirmed）
 

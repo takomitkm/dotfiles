@@ -262,6 +262,13 @@ description: Use when writing unit tests or regression tests, designing a test s
 
 ## 实战对照
 
+magpie-community/plugins#1473 (2026-12-03, reviewer yetone caught seven items across three rounds; this records the two most expensive):
+- **A case the reviewer fired at raw bytes was covered by none of mine**: `{"file_path": "D:\Work\project"}` from #14676 (space after the colon, value quoted but backslashes illegal) came out parseable yet wrong — the value became a quoted string with a leading space, and `50`/`true` became strings. Silent error, worse than passing it on broken. My 38 cases were green because I normalized the fixture bytes when I built them (dropped the space after the colon, turned the value bare), so I never tested that shape. **Discipline: copy the reviewer's/diff/counterpart's input into the case verbatim — never tidy spaces, quotes or backslashes; assert value semantics, not just JSON.parse.**
+- **Porting a rule is not porting a mechanism**: pi-ai's `repairJson` is immune to those raw bytes (its `!inString` branch copies colons, spaces and structural chars verbatim and only doubles invalid escapes inside strings). I "ported pi-ai's repair" by moving that one rule into my own scanner that also manages objects, arrays, bare keys, bare values and fragments; "space after colon" has no path in pi-ai at all — it was new to my architecture, with no ready answer to copy. Re-derive the failure modes and verify with the raw input.
+- Result: four fixes (hold keeps text/reasoning/role, every bare key quoted, no-index fragment continues the last call, space after colon stays out of the value) all got a revert-fix red-green pair; the raw bytes verify 7/7; upstream CI green.
+
+
+
 小狼毫 `moran_pin.userdb` Corruption：一次写入中断后 leveldb rename CURRENT 瞬时失败，`DeleteObsoleteFiles` 用内存里已前进的 manifest 号删掉仍被 CURRENT 引用的旧 MANIFEST → CURRENT 悬空。按本流程：失效清单命中"状态文件家族错配 + GC 用内存态裁决"（总表第 10 条）；分层设计受导出面约束走组件模式 `UserDb::Require("userdb")`；修复后在确定失败注入点做红绿对拍（注入关→过、注入开→红）；验证矩阵分构建器统计（MinGW 147/147；MSVC 147/138，9 个失败=环境缺数据非代码）。fixture 教训：RepairDB 归档旧文件进 `lost/` 子目录、`DestroyDB` 不递归删 → fixture 用 `std::filesystem::remove_all`——测试基建要覆盖工具的归档副作用。
 
 memsearch #833/#834 被维护者抓 11 条（2026-11-04）复盘：五形状全部中弹——asyncio.run 复用缓存 embedder（生命周期，High）、BM25 无 base 过滤（组合）、错误处理器二次炸（对抗）、rerank 重排后分数错位（对应）、Bearer 无断言+死代码+协议回显错（缺席）。修复轮每条带回归测试。2026-11-14 的 #856–#859 按五形状预置 25 个对抗测试（坏 JSON 参数/非 dict/tool-despite-none/空答案诊断/符号链接穿越/ADS 冒号/输出上限/fallback 链跨层集成）+ WSL 双平台 + ruff 双关，CI 8/8 一次全绿——五形状清单的第一次实战。

@@ -269,6 +269,9 @@ GHA 机制 ↔ 分层速查：matrix = L5 配置矩阵；`schedule`（cron）= �
 
 ## Red Flags
 
+- **Testing a normalized copy of the reporter's input**: the reviewer's/counterpart's bytes go into the case verbatim — never tidy spaces, quotes or backslashes; in JSON text those may be the trigger. Assert both "parses" and "value semantics correct": parseable-but-wrong is a silent error (magpie #1473 / #14676 — 38 green cases, one line of raw bytes from the reviewer broke them)
+
+
 - 声称"测试通过 / 修复完成"，却没有 revert-fix 红过一次的证据
 - 把环境性失败算进通过率，或反过来把代码失败归咎环境
 - "覆盖率 100%，所以没 bug"——覆盖 ≠ 断言强度；gcov 轮测的是测试套件不是产品
@@ -309,7 +312,11 @@ GHA 机制 ↔ 分层速查：matrix = L5 配置矩阵；`schedule`（cron）= �
 | 战役级 | 准备段八卡 + 八态状态机 + 截断申报 + 支持矩阵收尾 | 本文件「战役级分支」；references/campaign-discipline-run.md |
 | 外部锚点 | flaky 的证据边界 / delta debugging 与 git bisect / fuzzing 崩溃件留存 / 变异幸存者判读 / 哪些是"我们自己的口径" | `references/external-anchors.md` |
 
-## 实战对照：librime leveldb 损坏修复（本机案例）
+## 实战对照
+
+magpie-community/plugins#1473 (2026-12-03): the reviewer's raw bytes from #14676 broke a case suite that was 38/38 green — the output parsed but the values were wrong, because my fixtures normalized the reporter's bytes. Four fixes were each red-green-verified by revert-fix (delete the fix -> its case fails; restore -> green); the raw bytes verify 7/7; upstream CI 43 pass / 10873 tests 0 fail. Same root as writing-tests' reviewer pre-check: **a skill only covers the author's own past mistakes; the reviewer's new shape is always off the list — what saves you is not the discipline, it is byte-for-byte alignment with the reported input.**
+
+：librime leveldb 损坏修复（本机案例）
 
 - 现象：小狼毫 `moran_pin.userdb` 报 Corruption，日志 100+ 条/天；源头是 2026-06-04 一次写入中断——leveldb `SetCurrentFile`（rename CURRENT）瞬时失败后，`DeleteObsoleteFiles` 用内存里已前进的 `manifest_file_number_` 把仍被 CURRENT 引用的旧 MANIFEST 删掉 → CURRENT 悬空。
 - 修复：librime `LevelDb::Open()` 捕获 IsCorruption 后调 `Recover()`（leveldb RepairDB + Env 锁），+25 行；测试两个（RecoverFromCorruptedDb / SkipRecoveryWhenDbIsLocked），用 `UserDb::Require("userdb")` 组件模式（LevelDb 无 RIME_DLL 导出，测试只能走组件）。
